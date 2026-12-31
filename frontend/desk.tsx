@@ -83,6 +83,8 @@ const display = (k: string, v: unknown) =>
     : k === "sla_due_at"
       ? date(String(v))
       : String(v || "None");
+declare const PUBLIC_DEMO: boolean;
+const publicDemo = typeof PUBLIC_DEMO !== "undefined" && PUBLIC_DEMO;
 function App() {
   const [tickets, setTickets] = useState<Ticket[]>([]),
     [loaded, load] = useState(false),
@@ -479,11 +481,11 @@ function App() {
               )}
             </button>
           ))}
-          <a href="/assistant" title="AI assistant">
+          {!publicDemo && <a href="/assistant" title="AI assistant">
             <MessagesSquare />
             <span>AI assistant</span>
             <ArrowUpRight className="external" />
-          </a>
+          </a>}
         </nav>
         <div className="mt-auto">
           <button
@@ -619,11 +621,16 @@ function App() {
                 >
                   Keyboard shortcuts
                 </button>
-                <a href="/assistant">Authenticated AI assistant ↗</a>
+                {!publicDemo && <a href="/assistant">Authenticated AI assistant ↗</a>}
               </div>
             )}
           </div>
         </header>
+        {publicDemo && (
+          <div style={{ background: "var(--light)", color: "var(--ink)", textAlign: "center", fontSize: 13, padding: "6px 12px" }}>
+            <strong>Public demo</strong> · Use fictional data only. Changes stay in this browser.
+          </div>
+        )}
         {problem && (
           <div role="alert" className="p-3">
             {problem}
@@ -836,9 +843,9 @@ function App() {
                       information only.
                     </p>
                   )}
-                  <a className="link" href="/assistant">
+                  {!publicDemo && <a className="link" href="/assistant">
                     Open authenticated support chats ↗
-                  </a>
+                  </a>}
                   <button
                     className="outlineBtn w-fit"
                     hidden={portal || live}

@@ -1,6 +1,7 @@
 {
   "private": true,
   "scripts": {
+    "build:demo": "tsc && esbuild desk.tsx --bundle --minify --define:PUBLIC_DEMO=true --outfile=../build/relay-it-support-demo/app.js && tailwindcss -i desk.css -o ../build/relay-it-support-demo/app.css --minify && node demo.mjs",
     "build": "tsc && esbuild desk.tsx --bundle --minify --outfile=../src/ai_agent/static/app.js && tailwindcss -i desk.css -o ../src/ai_agent/static/app.css --minify && esbuild main.jsx --bundle --minify --outfile=../src/ai_agent/static/assistant.js",
     "test": "node desk-test.mjs && node smoke.mjs"
   },

@@ -1,5 +1,21 @@
 # Relay on a second computer
 
+## Public frontend demo
+
+Open [the demo](https://relay-it-support-demo.vercel.app/) in a browser. Use fictional information only. Each browser profile has its own tickets. The demo has no connection to the assistant or Jira.
+
+To rebuild the isolated demo and check the published version from Windows with Node.js and Edge installed, run from the repository root in PowerShell.
+
+```powershell
+npm.cmd ci --prefix frontend
+npm.cmd --prefix frontend run build:demo
+$env:DESK_DEMO_URL = 'https://relay-it-support-demo.vercel.app/'
+node frontend/desk-test.mjs
+Remove-Item Env:DESK_DEMO_URL
+```
+
+Only the generated files in `build/relay-it-support-demo` belong in the demo project. The root Vercel configuration builds the authenticated application and requires a separate project and backend.
+
 ## Choose how the second computer will connect
 
 - **Use an existing service.** Open the HTTPS address your administrator provides and sign in with your own Relay token. Use `/assistant` for private AI chats. There is no client software to install. A localhost URL on your first PC is only available there.

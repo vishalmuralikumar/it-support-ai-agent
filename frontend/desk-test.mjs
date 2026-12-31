@@ -12,8 +12,14 @@ try {
       errors.push(e.message);
       console.log(e.message);
     });
-    page.setDefaultTimeout(4000);
-    await page.route("**/*", (route) => {
+    const demo = process.env.DESK_DEMO_URL;
+    page.setDefaultTimeout(demo ? 15000 : 4000);
+    if (demo) {
+      page.on("request", (request) => {
+        if (["fetch", "xhr", "eventsource"].includes(request.resourceType()))
+          errors.push("Unexpected demo API call");
+      });
+    } else await page.route("**/*", (route) => {
       const path = new URL(route.request().url()).pathname;
       if (["/", "/app.js", "/app.css"].includes(path))
         return route.fulfill({
@@ -35,7 +41,13 @@ try {
           path: process.env.DESK_PREVIEW + "/" + label + width + ".png",
         });
     };
-    await page.goto("http://localhost/");
+    const response = await page.goto(demo || "http://localhost/");
+    if (demo) {
+      assert.equal(response.status(), 200);
+      assert.match(response.headers()["content-security-policy"] || "", /connect-src 'none'/);
+      await page.getByText("Public demo", { exact: true }).waitFor();
+      assert.equal(await page.locator('a[href="/assistant"]').count(), 0);
+    }
     await page.locator("tbody tr").first().waitFor();
     await shot("dashboard");
     assert.equal(
