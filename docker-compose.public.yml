@@ -1,0 +1,36 @@
+﻿# Use with docker-compose.yml on the persistent backend host.
+services:
+  agent:
+    ports: !reset []
+    environment:
+      APP_ENV: production
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set the exact HTTPS frontend origin}
+      JSM_CONFIG_FILE: /run/secrets/jsm
+    secrets:
+      - jsm
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    stop_grace_period: 200s
+  gateway:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    depends_on:
+      agent:
+        condition: service_healthy
+    environment:
+      AGENT_SITE: ${AGENT_SITE:?Set the public API hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile.public:/etc/caddy/Caddyfile:ro
+      - gateway_data:/data
+      - gateway_config:/config
+secrets:
+  jsm:
+    file: ./secrets/jsm.json
+volumes:
+  gateway_data:
+  gateway_config:

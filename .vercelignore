@@ -1,0 +1,16 @@
+﻿secrets/
+.env*
+**/*.pem
+**/*.key
+**/*.crt
+**/*.sqlite*
+**/*.db
+**/*.tar.gz
+.venv/
+frontend/node_modules/
+frontend/dist/
+data/
+tests/
+.git/
+.vercel/
+jsm.json

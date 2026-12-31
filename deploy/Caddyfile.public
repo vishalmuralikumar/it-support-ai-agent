@@ -1,0 +1,28 @@
+﻿{
+    admin off
+    servers {
+        timeouts {
+            read_header 10s
+            read_body 60s
+            idle 60s
+        }
+    }
+}
+
+{$AGENT_SITE} {
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'"
+        -Server
+    }
+    request_body {
+        max_size 38MB
+    }
+    @private path /ready /docs* /openapi.json /redoc*
+    respond @private 404
+    reverse_proxy agent:8001 {
+        header_up X-Relay-Client {remote_host}
+    }
+}

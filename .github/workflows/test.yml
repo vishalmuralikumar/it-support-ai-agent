@@ -1,0 +1,33 @@
+name: Agent checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.5"
+      - run: uv sync --frozen --python 3.12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --prefix frontend
+      - run: npm run build --prefix frontend
+      - run: node deploy/vercel.mjs
+        env:
+          API_ORIGIN: https://api.example.org
+      - run: npm test --prefix frontend
+        env:
+          BROWSER_CHANNEL: chrome
+      - run: uv run --no-sync python -m unittest discover -s tests -v
+        env:
+          RUN_REVIEW_BROWSER: "1"
+          BROWSER_CHANNEL: chrome
+      - run: docker compose config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.public.yml config --quiet
+        env:
+          AGENT_SITE: api.example.org
+          FRONTEND_ORIGIN: https://desk.example.org

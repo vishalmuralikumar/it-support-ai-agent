@@ -1,0 +1,23 @@
+﻿{
+  "site": "https://your-site.atlassian.net",
+  "project": "IT",
+  "desk": "1",
+  "request_types": {
+    "Hardware": "10",
+    "Software Access": "11",
+    "VPN & Network": "12",
+    "Password Reset": "13"
+  },
+  "status_map": {
+    "Waiting for customer": "Pending User",
+    "Waiting for support": "Open",
+    "Work in progress": "In Progress",
+    "Done": "Resolved"
+  },
+  "priorities": { "Low": "Low", "Medium": "Medium", "High": "High", "Critical": "Highest" },
+  "fields": {},
+  "accounts": {
+    "alex": {"account_id": "replace-agent-id", "name": "Alex", "email": "alex@example.invalid", "token": ""},
+    "sam": {"account_id": "replace-customer-id", "name": "Sam", "email": "sam@example.invalid", "token": ""}
+  }
+}

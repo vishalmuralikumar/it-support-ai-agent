@@ -1,0 +1,101 @@
+*{box-sizing:border-box}
+:root{font:15px/1.5 "Segoe UI",Arial,sans-serif;color:#182839;--line:#dfe6ec;--teal:#00786e;--muted:#607184}
+.reviews{width:min(540px,90vw);border:1px solid var(--line);border-radius:14px;color:#182839;overflow-wrap:anywhere}
+.reviews::backdrop{background:#13263888}
+.reviews section{padding:16px 0;max-height:none}
+.reviews p{margin:12px 0}
+.reviews button:not(.primary){color:#182839}
+@media(max-width:480px){header:has(.reviews){gap:2px;padding:0 4px}header:has(.reviews) .brand{display:none}header:has(.reviews) button{padding-inline:6px}}
+button,input,textarea,select{font:inherit;color:inherit;background:none;border:0}
+button,select,summary{cursor:pointer}
+button,.row,small,.brand,header,nav,.search,.filter,.badge,.prompts{display:flex;align-items:center;gap:9px}
+button{border-radius:8px;padding:8px 11px;font-weight:600;font-size:14px}
+button:hover:not(:disabled){background:#e7eef2}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid #129f93;outline-offset:2px}
+svg{width:18px;height:18px;flex:none;stroke-width:1.85}
+small,.event,.filter,aside p{color:var(--muted);font-size:13px}
+small svg,.filter svg{width:15px;height:15px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(22px,2.2vw,30px);letter-spacing:-.03em;line-height:1.25;margin:14px 0;overflow-wrap:anywhere}
+h2{font-size:21px;letter-spacing:-.03em}
+h3{font-size:16px;margin-bottom:20px}
+.desk{display:grid;height:100dvh;grid-template-columns:clamp(320px,29vw,425px) minmax(0,1fr);grid-template-rows:66px minmax(0,1fr)}
+header{grid-column:1/-1;background:#132638;color:#fff;padding:0 28px;gap:5vw}
+.brand{font-size:20px;letter-spacing:-.6px}
+.brand svg{height:31px;width:31px;color:#4cd8c2;stroke-width:2.4}
+nav{height:100%}
+header button{color:#c3d0db}
+header button:hover:not(:disabled){background:#233b50}
+header>button,.row>button{margin-left:auto}
+nav button{height:100%;border-radius:0;padding:0 17px;border-bottom:3px solid transparent;padding-top:3px}
+nav button[aria-pressed=true]{color:white;border-color:#51deca;background:#1c3448}
+aside,main{display:flex;flex-direction:column;min-height:0}
+aside{background:#f6f8fa;border-right:1px solid var(--line);padding:24px 18px 0;gap:14px}
+aside>.row{padding-left:5px}
+b{background:#e4ebf0;color:#526477;border-radius:20px;padding:1px 9px;font-size:13px}
+.search,.login input{background:white;border:1px solid #cfd9e0;padding:10px 12px;border-radius:9px}
+.search svg{color:var(--muted)}
+.search input{min-width:0;width:100%;padding:0;font-size:14px;outline:none}
+.filter{padding-left:6px;align-self:start}
+.filter select{font-weight:600}
+.list,.timeline{overflow-y:auto;min-height:0}
+.list{padding:3px 3px 12px}
+.list button{display:grid;gap:9px;border:1px solid var(--line);background:white;margin-bottom:10px;width:100%;text-align:left;padding:16px;border-radius:11px;box-shadow:0 2px 3px #16263705}
+.list button[aria-current=true]{border-color:#079788;background:#e8f8f5;box-shadow:inset 3px 0 #079788}
+.list strong{font-size:15px;overflow-wrap:anywhere;letter-spacing:-.2px}
+.list small{font-weight:400}
+code{font:600 13px Consolas,monospace;color:#566879}
+.badge{border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;gap:6px}
+.badge:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+.list .badge{margin-left:auto}
+.blue{background:#e1edff;color:#255db1}
+.green{background:#d9f5e6;color:#127249}
+.amber{background:#fff0d1;color:#925610}
+main{--pad:clamp(22px,4vw,70px);overflow:hidden}
+section{padding:30px var(--pad) 25px;border-bottom:1px solid var(--line);max-height:35%;overflow:auto}
+section .row{color:var(--teal)}
+section strong{color:#25384d}
+.timeline{flex:1;padding:26px var(--pad)}
+.event{margin-bottom:26px}
+article{display:flex;gap:14px;padding-bottom:26px;position:relative;overflow-wrap:anywhere}
+article:not(:last-child):before{content:"";position:absolute;top:36px;bottom:0;left:17px;border-left:1px solid var(--line)}
+i{display:grid;place-items:center;background:#d6f5ee;color:var(--teal);height:36px;width:36px;border-radius:11px;flex:none}
+i.user{background:#e9eefa;color:#455ea1}
+article p{white-space:pre-wrap;line-height:1.65;color:#34475b;margin:5px 0}
+.prompts{flex-wrap:wrap;margin-top:16px}
+.prompts button{color:var(--teal);font-size:13px;border:1px solid #b6dcd5;border-radius:20px;padding:7px 13px}
+.composer{margin:10px var(--pad) 28px;border-radius:14px;box-shadow:0 4px 18px #2137500d;border:1px solid #c7d3dd;padding:14px 16px}
+.composer:focus-within,.search:focus-within{border-color:#009485;box-shadow:0 0 0 3px #07978814}
+textarea{width:100%;resize:none;height:clamp(48px,10vh,110px);outline:none!important}
+.primary{background:var(--teal);color:white;justify-content:center;padding:10px 19px}
+.primary:hover:not(:disabled){background:#005e58}
+.primary:disabled{background:#617e80}
+.back{display:none}
+.empty,.login{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px}
+.empty{flex:1;color:var(--muted)}
+.empty svg{width:40px;height:40px}
+.login{background:radial-gradient(ellipse at 85% 95%,#185657,transparent 58%),#132638;min-height:100dvh;padding:20px}
+.login form{width:min(440px,100%);background:white;border-radius:20px;padding:clamp(24px,5vw,42px);box-shadow:0 20px 70px #00131e55}
+.login .brand{margin-bottom:38px}
+.login .brand svg{color:var(--teal)}
+.login p,.login details{color:var(--muted);font-size:14px}
+.login label{display:block;font-weight:600;margin:26px 0 7px}
+.login input,.login button{width:100%;margin-bottom:16px}
+.login details{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+.login summary{color:var(--teal);font-weight:600;margin-bottom:6px}
+[role=alert],.login [role=alert]{color:#a5362b;margin-bottom:10px}
+@media(max-width:740px){
+.desk{grid-template-columns:100%;grid-template-rows:56px minmax(0,1fr)}
+.desk:not(.detail) main,.detail aside,header button span{display:none}
+.back{display:flex;align-self:start;margin:5px 10px;color:var(--teal)}
+header{padding:0 10px;gap:8px}
+header .brand{font-size:0;gap:0}
+nav button{padding-inline:9px}
+main{--pad:18px}
+section{padding-block:8px 16px}
+.timeline{padding-block:16px}
+.composer{margin-bottom:12px;padding:10px}
+.composer small{font-size:11px}
+input,textarea{font-size:16px}
+}

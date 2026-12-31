@@ -1,0 +1,37 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv/
+node_modules/
+
+# Local databases and vector indexes
+data/*.db
+data/*.sqlite
+data/*.sqlite-*
+data/*.db-*
+data/chroma/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Private deployment artifacts
+*.tar.gz
+local-agent-ca.crt
+secrets/
+*.pem
+*.key
+*.pfx
+*.crt
+*.sqlite*
+*.db
+*.log
+.vercel/
+jsm.json

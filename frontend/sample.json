@@ -1,0 +1,178 @@
+﻿[
+  [
+    "INC-1042",
+    "VPN keeps disconnecting on home Wi-Fi",
+    "The VPN drops every ten minutes. Reconnecting works briefly, but my video calls keep freezing.",
+    0,
+    2,
+    2,
+    2,
+    0,
+    42
+  ],
+  [
+    "REQ-0502",
+    "Access to Adobe Creative Cloud",
+    "I need Photoshop and Illustrator for the new launch campaign.",
+    1,
+    1,
+    1,
+    0,
+    null,
+    315
+  ],
+  [
+    "INC-1041",
+    "Production database connection timeout",
+    "Our reporting service cannot reach the production database from the Paris office.",
+    2,
+    2,
+    3,
+    1,
+    1,
+    -24
+  ],
+  [
+    "INC-1040",
+    "Laptop screen flickering after update",
+    "The screen flashes when I connect my external monitor.",
+    3,
+    0,
+    2,
+    3,
+    2,
+    75
+  ],
+  [
+    "REQ-0501",
+    "Reset password for Microsoft 365",
+    "My account is locked after a few failed sign-in attempts.",
+    4,
+    3,
+    1,
+    1,
+    0,
+    210
+  ],
+  [
+    "INC-1039",
+    "Printer offline on the third floor",
+    "The shared printer is missing from the list of available devices.",
+    5,
+    0,
+    0,
+    0,
+    null,
+    570
+  ],
+  [
+    "INC-1038",
+    "Unable to join Teams meetings",
+    "Teams gets stuck on the connecting screen.",
+    1,
+    2,
+    1,
+    2,
+    1,
+    35
+  ],
+  [
+    "REQ-0500",
+    "New starter laptop setup",
+    "Prepare a laptop with the standard security tools for Monday.",
+    2,
+    0,
+    1,
+    1,
+    null,
+    845
+  ],
+  [
+    "INC-1037",
+    "Email sync delayed on mobile",
+    "New messages only appear after restarting the app.",
+    0,
+    1,
+    1,
+    4,
+    0,
+    130
+  ],
+  [
+    "INC-1036",
+    "Docking station has no power",
+    "The dock does not charge my laptop.",
+    4,
+    0,
+    2,
+    1,
+    2,
+    -85
+  ],
+  [
+    "REQ-0499",
+    "Figma editor seat",
+    "Please add edit permissions for Design.",
+    1,
+    1,
+    0,
+    3,
+    0,
+    850
+  ],
+  [
+    "INC-1035",
+    "Wireless network unavailable",
+    "The guest network is missing in meeting room 2.",
+    3,
+    2,
+    2,
+    2,
+    1,
+    90
+  ],
+  [
+    "REQ-0498",
+    "Update payroll permissions",
+    "I moved departments and need access to payroll.",
+    5,
+    1,
+    1,
+    0,
+    null,
+    240
+  ],
+  [
+    "INC-1034",
+    "Keyboard keys sticking",
+    "The spacebar no longer works consistently.",
+    0,
+    0,
+    0,
+    5,
+    2,
+    100
+  ],
+  [
+    "INC-1033",
+    "Authenticator app migration",
+    "I replaced my phone and need to register it.",
+    2,
+    3,
+    1,
+    4,
+    0,
+    145
+  ],
+  [
+    "INC-1032",
+    "Meeting room camera not detected",
+    "The boardroom PC cannot find the webcam.",
+    4,
+    0,
+    1,
+    4,
+    1,
+    180
+  ]
+]

@@ -1,0 +1,11 @@
+﻿# Local staging with a real test project, bound to loopback by the base file.
+services:
+  agent:
+    environment:
+      APP_ENV: production
+      JSM_CONFIG_FILE: /run/secrets/jsm
+    secrets:
+      - jsm
+secrets:
+  jsm:
+    file: ./secrets/jsm.json

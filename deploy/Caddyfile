@@ -1,0 +1,7 @@
+{
+    admin off
+}
+
+{$AGENT_SITE} {
+    reverse_proxy agent:8001
+}

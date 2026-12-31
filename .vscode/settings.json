@@ -1,0 +1,5 @@
+{
+    "terminal.integrated.env.windows": {
+        "UVICORN_PORT": "8001"
+    }
+}

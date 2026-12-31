@@ -1,0 +1,75 @@
+services:
+  ollama:
+    image: ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  ollama-models:
+    image: ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        ollama show qwen3.5:9b >/dev/null || ollama pull qwen3.5:9b
+        ollama show nomic-embed-text >/dev/null || ollama pull nomic-embed-text
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      ollama-models:
+        condition: service_completed_successfully
+    environment:
+      CHAT_CONCURRENCY: ${CHAT_CONCURRENCY:-2}
+      FAST_GUIDES: ${FAST_GUIDES:-1}
+      CHAT_TIMEOUT_SECONDS: ${CHAT_TIMEOUT_SECONDS:-180}
+      SUPPORT_ADMINS: ${SUPPORT_ADMINS:-}
+      SUPPORT_REVIEWERS: ${SUPPORT_REVIEWERS:-}
+      SUPPORT_AGENTS: ${SUPPORT_AGENTS:-}
+      SUPPORT_TOKEN_USD: ${SUPPORT_TOKEN_USD:-0.000002}
+      SUPPORT_JSON_LOGS: ${SUPPORT_JSON_LOGS:-1}
+      PROVIDER_API_KEY: ${PROVIDER_API_KEY:-}
+      REQUESTS_PER_MINUTE: ${REQUESTS_PER_MINUTE:-30}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3.5:9b}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_CTX: 4096
+      OLLAMA_NUM_PREDICT: 256
+      KNOWLEDGE_DIR: /app/knowledge
+    ports:
+      - "127.0.0.1:${APP_PORT:-8001}:8001"
+    volumes:
+      - agent_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/ready', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  agent_data:
+  ollama_models:
