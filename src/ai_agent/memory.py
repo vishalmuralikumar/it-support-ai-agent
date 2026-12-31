@@ -8,6 +8,7 @@ import aiosqlite
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from ai_agent.settings import DATA_DIR
+from ai_agent import postgres
 from ai_agent.state import ITSupportState
 
 CHECKPOINT_DB = DATA_DIR / "agent_memory.sqlite"
@@ -36,6 +37,10 @@ CREATE TABLE IF NOT EXISTS reviews(
 
 @asynccontextmanager
 async def store() -> AsyncIterator[aiosqlite.Connection]:
+    if postgres.enabled():
+        async with postgres.store() as db:
+            yield db
+        return
     STORE.parent.mkdir(parents=True, exist_ok=True)
     async with aiosqlite.connect(STORE, timeout=10) as db:
         db.row_factory = aiosqlite.Row
@@ -46,6 +51,10 @@ async def store() -> AsyncIterator[aiosqlite.Connection]:
 
 @asynccontextmanager
 async def checkpoints() -> AsyncIterator[AsyncSqliteSaver]:
+    if postgres.enabled():
+        async with postgres.checkpoints() as saver:
+            yield saver
+        return
     CHECKPOINT_DB.parent.mkdir(parents=True, exist_ok=True)
     async with AsyncSqliteSaver.from_conn_string(str(CHECKPOINT_DB)) as saver:
         yield saver
@@ -53,8 +62,8 @@ async def checkpoints() -> AsyncIterator[AsyncSqliteSaver]:
 
 async def queue_review(s: ITSupportState) -> None:
     async with store() as db:
-        await db.execute("""INSERT OR IGNORE INTO reviews
-            (trace_id,conversation_id,requester,action,request) VALUES(?,?,?,?,?)""",
+        await db.execute("""INSERT INTO reviews
+            (trace_id,conversation_id,requester,action,request) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING""",
             (s["trace_id"], s["thread_id"], s["user_id"], s["selected"], s["sanitized_query"]))
 
 
@@ -62,14 +71,14 @@ async def decide_review(s: ITSupportState, reviewer: str, approved: bool) -> Non
     async with store() as db:
         changed = await db.execute("""UPDATE reviews SET reviewer=?, approved=?, decided_at=CURRENT_TIMESTAMP
             WHERE trace_id=? AND conversation_id=? AND requester=? AND action=? AND approved IS NULL""",
-            (reviewer, approved, s["trace_id"], s["thread_id"], s["user_id"], s["selected"]))
+            (reviewer, int(approved), s["trace_id"], s["thread_id"], s["user_id"], s["selected"]))
         if changed.rowcount != 1:
             raise ValueError("Decision already recorded or request missing")
 
 
 async def load_profile(user: str) -> dict:
     async with store() as db:
-        await db.execute("INSERT OR IGNORE INTO profiles(user) VALUES (?)", (user,))
+        await db.execute("INSERT INTO profiles(user) VALUES (?) ON CONFLICT DO NOTHING", (user,))
         profile = (await db.execute_fetchall("SELECT device FROM profiles WHERE user=?", (user,)))[0]
         rows = await db.execute_fetchall("""
             SELECT query,resolution,verified FROM episodes e WHERE user=?
@@ -84,18 +93,18 @@ async def escalate(s: ITSupportState) -> str:
                "attempted_steps": s["attempted"], "errors": s["critiques"],
                "findings": [r["text"][:300] for r in s["tool_results"]]}
     async with store() as db:
-        await db.execute("INSERT OR IGNORE INTO escalations(id,trace,user,diagnostics) VALUES(?,?,?,?)",
+        await db.execute("INSERT INTO escalations(id,trace,user,diagnostics) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
                          ("HELP-" + uuid4().hex[:12], s["trace_id"], s["user_id"], json.dumps(payload)))
-        return (await db.execute_fetchall("SELECT id FROM escalations WHERE trace=?", (s["trace_id"],)))[0][0]
+        return (await db.execute_fetchall("SELECT id FROM escalations WHERE trace=?", (s["trace_id"],)))[0]["id"]
 
 
 async def record(s: ITSupportState, metrics: dict) -> None:
     async with store() as db:
-        await db.execute("INSERT OR REPLACE INTO traces(id,user,thread,query,answer,metrics) VALUES(?,?,?,?,?,?)",
+        await db.execute("INSERT INTO traces(id,user,thread,query,answer,metrics) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET answer=excluded.answer,metrics=excluded.metrics",
                          (s["trace_id"], s["user_id"], s["thread_id"], s["sanitized_query"],
                           s["final_response"], json.dumps(metrics)))
         if s["verified"] and s["status"] in ("completed", "fallback"):
-            await db.execute("INSERT OR IGNORE INTO episodes VALUES(?,?,?,?,0)",
+            await db.execute("INSERT INTO episodes VALUES(?,?,?,?,0) ON CONFLICT DO NOTHING",
                              (s["trace_id"], s["user_id"], s["sanitized_query"], s["final_response"][:800]))
             for r in s["tool_results"]:
                 if r["tool"] == "check_device_health" and not r["error"]:

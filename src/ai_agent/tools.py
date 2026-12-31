@@ -4,7 +4,7 @@ import os
 import re
 from collections.abc import Sequence
 
-from ai_agent import agent, jira
+from ai_agent import agent, jira, postgres
 from ai_agent.knowledge import KNOWLEDGE_DIR
 from ai_agent.security import RISK, redact, unsafe
 from ai_agent.state import ITSupportState, Result
@@ -55,11 +55,13 @@ def result(name: str, text: str = "", sources: Sequence[str] = (),
 
 
 async def execute(s: ITSupportState, name: str, query: str, approved: bool = False) -> Result:
-    if jira.enabled() and name in SIMULATED:
+    if (jira.enabled() or postgres.testing()) and name in SIMULATED:
         raise PermissionError("Requires human support")
     if name in RISK and (s["user_role"] != "admin" or not approved):
         raise PermissionError("Approval required")
     if name == LOOKUP:
+        if postgres.testing():
+            return result(name, "Ticket lookup is unavailable in guide test mode.")
         if jira.enabled():
             def lookup():
                 with jira.connect(s["user_id"]) as desk:

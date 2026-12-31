@@ -11,6 +11,7 @@ from pathlib import Path
 
 import httpx
 from ai_agent.provider import provider_options
+from ai_agent import postgres
 from ai_agent.settings import CHAT_SLOTS, CHAT_TIMEOUT, DATA_DIR
 from uuid import UUID, uuid4
 
@@ -32,7 +33,7 @@ from ai_agent.tickets import get_ticket, list_tickets
 from ai_agent import jira
 
 PRODUCTION = os.getenv("APP_ENV") == "production"
-app = FastAPI(title="IT Support Agent", openapi_url=None if PRODUCTION else "/openapi.json")
+app = FastAPI(title="IT Support Agent", openapi_url=None if PRODUCTION or postgres.testing() else "/openapi.json")
 app.include_router(jira.router)
 STATIC_DIR = Path(__file__).parent / "static"
 MAX_BODY = 16384
@@ -61,7 +62,7 @@ class ApiBoundary:
 
         send = protected_send
         public = {"/", "/health", "/ready"}
-        if not PRODUCTION:
+        if not PRODUCTION and not postgres.testing():
             public.update({"/docs", "/openapi.json", "/redoc", "/docs/oauth2-redirect"})
         if scope["path"] not in public | {"/app.js", "/app.css", "/assistant", "/assistant.js", "/assistant.css"}:
             ip = headers.get("x-relay-client") if PRODUCTION else None
@@ -170,6 +171,8 @@ class ConversationSummary(BaseModel):
 
 @app.get("/", include_in_schema=False)
 def home():
+    if postgres.testing():
+        return assistant()
     if jira.enabled():
         return HTMLResponse((STATIC_DIR / "index.html").read_text(encoding="utf-8").replace(
             "<head>", '<head><meta name="relay-live" content="true">'))
@@ -178,6 +181,9 @@ def home():
 
 @app.get("/assistant", include_in_schema=False)
 def assistant():
+    if postgres.testing():
+        template = (STATIC_DIR / "assistant.html").read_text(encoding="utf8")
+        return HTMLResponse(template.replace("<head>", '<head><meta name="guide-test" content="true">'))
     return FileResponse(STATIC_DIR / "assistant.html")
 
 
@@ -211,6 +217,13 @@ def readiness():
     try:
         if jira.enabled():
             jira.config()
+        if postgres.enabled():
+            with database() as db:
+                db.execute('SELECT 1 FROM tokens LIMIT 1')
+            if postgres.testing():
+                if len(os.getenv("RELAY_GUIDE_TOKEN", "")) < 40:
+                    raise ValueError("Missing test token")
+                return {'status': 'ready', 'mode': 'guides-only'}
         # Exercise SQLite writes in the actual data volume.
         with tempfile.TemporaryDirectory(dir=DATA_DIR) as probe:
             with sqlite3.connect(Path(probe) / "probe.db") as db:
@@ -243,7 +256,7 @@ async def review_inbox(request: Request):
     if actor not in reviewers() or role_for(actor) != "admin":
         raise HTTPException(403, "Designated reviewer required")
     async with store() as db:
-        rows = await db.execute_fetchall("""SELECT * FROM reviews
+        rows = await db.execute_fetchall("""SELECT trace_id, conversation_id, requester, action, request, created_at, reviewer, approved, decided_at FROM reviews
             WHERE requester<>? AND approved IS NULL ORDER BY rowid""", (actor,))
     return [dict(row) for row in rows]
 
@@ -252,7 +265,7 @@ async def review_inbox(request: Request):
 async def review_record(trace_id: str, request: Request):
     async with store() as db:
         rows = await db.execute_fetchall(
-            "SELECT * FROM reviews WHERE trace_id=? AND (requester=? OR reviewer=?)",
+            "SELECT trace_id, conversation_id, requester, action, request, created_at, reviewer, approved, decided_at FROM reviews WHERE trace_id=? AND (requester=? OR reviewer=?)",
             (trace_id, request.state.user, request.state.user))
     if not rows:
         raise HTTPException(404, "Review not found")
@@ -338,7 +351,7 @@ async def escalations(request: Request):
     if role_for(request.state.user) not in ("admin", "agent"):
         raise HTTPException(403, "Staff role required")
     async with store() as db:
-        rows = await db.execute_fetchall("SELECT * FROM escalations ORDER BY rowid DESC LIMIT 100")
+        rows = await db.execute_fetchall("SELECT id, trace, user, diagnostics, created FROM escalations ORDER BY rowid DESC LIMIT 100")
     return [{**dict(row), "diagnostics": json.loads(row["diagnostics"])} for row in rows]
 
 

@@ -21,5 +21,6 @@ secrets/
 *.crt
 *.log
 jsm.json
+build/
 frontend/dist/
 .vercel/

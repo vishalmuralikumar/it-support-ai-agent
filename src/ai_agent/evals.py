@@ -41,15 +41,15 @@ async def ingest(data: Feedback, author: str) -> dict:
             raise ValueError("Policy decisions cannot be overridden through feedback")
         rating = data.csat if data.csat is not None else {"up": 5, "down": 1}.get(data.thumbs)
         review = bool(correction or data.thumbs == "down" or (rating and rating <= 2))
-        await db.execute("INSERT OR REPLACE INTO feedback VALUES(?,?,?,?)",
+        await db.execute("INSERT INTO feedback VALUES(?,?,?,?) ON CONFLICT(trace,author) DO UPDATE SET rating=excluded.rating, correction=excluded.correction",
                          (data.trace_id, author, rating, correction))
         if review:
             sample = {"query": row["query"], "answer": row["answer"], "resolution": correction,
                       "rating": rating, "thumbs": data.thumbs}
-            await db.execute("INSERT OR REPLACE INTO examples VALUES(?,?,?)",
+            await db.execute("INSERT INTO examples VALUES(?,?,?) ON CONFLICT(trace,author) DO UPDATE SET example=excluded.example",
                              (data.trace_id, author, json.dumps(sample)))
         if correction:
-            await db.execute("INSERT OR REPLACE INTO episodes VALUES(?,?,?,?,1)",
+            await db.execute("INSERT INTO episodes VALUES(?,?,?,?,1) ON CONFLICT(trace,verified) DO UPDATE SET resolution=excluded.resolution",
                              (data.trace_id, row["user"], row["query"], correction))
     return {"trace_id": data.trace_id, "queued_for_review": review, "memory_updated": bool(correction)}
 
@@ -58,7 +58,7 @@ async def evaluate(labels: dict[str, list[str]] | None = None) -> dict:
     """Optional independent reference tool labels keyed by trace ID."""
     async with store() as db:
         rows = await db.execute_fetchall("SELECT id,metrics,answer FROM traces")
-        count = (await db.execute_fetchall("SELECT count(*) FROM examples"))[0][0]
+        count = (await db.execute_fetchall("SELECT count(*) AS total FROM examples"))[0]["total"]
     scores = [json.loads(row["metrics"]) for row in rows]
     def average(values):
         values = list(values)

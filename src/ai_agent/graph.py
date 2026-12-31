@@ -9,7 +9,7 @@ from langgraph.errors import NodeError, NodeTimeoutError
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from ai_agent import agent, memory, tools, jira
+from ai_agent import agent, memory, tools, jira, postgres
 from ai_agent.observability import fields, instrument, span
 from ai_agent.security import RISK, TICKET, can_review, charge, exhausted, redact, reviewers, role_for, unsafe, violations
 from ai_agent.state import ITSupportState as State, CostTracker, budget
@@ -106,7 +106,7 @@ async def reasoning_node(s: State) -> dict:
 
 
 async def select_tool(s: State) -> dict:
-    if jira.enabled() and any(name in tools.SIMULATED for name in s["plan"]["tools"]):
+    if (jira.enabled() or postgres.testing()) and any(name in tools.SIMULATED for name in s["plan"]["tools"]):
         return {"selected": "", "status": "fallback",
                 "critiques": s["critiques"] + ["Requires staff intervention. No live action performed."]}
     completed = {r["tool"] for r in s["tool_results"] if not r["error"]}

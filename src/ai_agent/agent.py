@@ -7,6 +7,7 @@ import httpx
 from langchain_core.messages import AnyMessage, HumanMessage, AIMessage
 from langchain_ollama import ChatOllama
 from langgraph.checkpoint.sqlite import SqliteSaver
+from ai_agent import postgres
 from mcp import Client, StdioServerParameters
 
 from ai_agent.knowledge import search_knowledge
@@ -57,10 +58,14 @@ async def call_ticket_mcp(ticket_id: str, user: str) -> dict | None:
 def run_agent(question: str, conversation_id: str, user: str, selected_ticket: str | None = None,
               approval: tuple[str, bool] | None = None, reviewer: str | None = None) -> dict:
     from ai_agent.graph import run
-    return asyncio.run(run(question, conversation_id, user, selected_ticket, approval=approval, reviewer=reviewer))
+    return asyncio.run(run(question, conversation_id, user, selected_ticket, approval=approval, reviewer=reviewer,
+                           offline=postgres.testing()))
 
 
 def snapshot_for(thread: str):
+    if postgres.enabled():
+        with postgres.snapshots() as saver:
+            return saver.get({'configurable': {'thread_id': thread}})
     with SqliteSaver.from_conn_string(str(CHECKPOINT_DB)) as saver:
         return saver.get({"configurable": {"thread_id": thread}})
 

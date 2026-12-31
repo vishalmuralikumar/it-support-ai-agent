@@ -8,6 +8,8 @@ import sqlite3
 import time
 from contextlib import contextmanager, closing
 from ai_agent.settings import DATA_DIR
+from ai_agent import postgres
+from psycopg import IntegrityError as PgIntegrityError
 
 DB = DATA_DIR / "access.sqlite"
 RPM = int(os.environ.get("REQUESTS_PER_MINUTE", "30"))
@@ -17,6 +19,10 @@ if RPM < 1:
 
 @contextmanager
 def database():
+    if postgres.enabled():
+        with postgres.access() as db:
+            yield db
+        return
     DB.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(DB, timeout=10)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS tokens (digest TEXT PRIMARY KEY, user TEXT UNIQUE NOT NULL)")
@@ -30,12 +36,17 @@ def database():
 
 
 def authenticate(token):
-    if not re.fullmatch(r"usr_[A-Za-z0-9_-]{43}", token):
+    guide = postgres.testing()
+    if guide:
+        expected = os.getenv("RELAY_GUIDE_TOKEN", "")
+        if len(expected) < 40 or not secrets.compare_digest(token.encode(), expected.encode()):
+            return None, False
+    elif not re.fullmatch(r"usr_[A-Za-z0-9_-]{43}", token):
         return None, False
     digest = hashlib.sha256(token.encode()).hexdigest()
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
-        row = db.execute("SELECT user FROM tokens WHERE digest=?", (digest,)).fetchone()
+        row = ("guide-tester",) if guide else db.execute("SELECT user FROM tokens WHERE digest=?", (digest,)).fetchone()
         if not row:
             return None, False
         user = row[0]
@@ -62,7 +73,7 @@ def main():
         token = "usr_" + secrets.token_urlsafe(32)
         try:
             db.execute("INSERT INTO tokens VALUES (?,?)", (hashlib.sha256(token.encode()).hexdigest(), args.user))
-        except sqlite3.IntegrityError:
+        except (sqlite3.IntegrityError, PgIntegrityError):
             parser.error("This user already has a token. Revoke it before issuing another.")
     print(token)
 

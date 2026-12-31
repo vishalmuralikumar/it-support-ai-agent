@@ -18,6 +18,17 @@ Only the generated files in `build/relay-it-support-demo` belong in the demo pro
 
 ## Choose how the second computer will connect
 
+### Single-user guide test on Render and Supabase
+
+Use an isolated test project with fictional messages only. This profile serves the assistant directly from Render. It uses bundled Markdown guides and disables simulated device actions. It has no hosted language model or Jira connection. Keep the public Vercel demo separate.
+
+1. In Supabase open the project and click **Connect**. Copy the **Session pooler** PostgreSQL URI on port 5432. Substitute the URL-encoded database password locally. Keep this URI out of Git, chat, logs and frontend settings.
+2. [Deploy the Render Blueprint](https://render.com/deploy?repo=https://github.com/vishalmuralikumar/it-support-ai-agent). Confirm the free web service and enter the URI only in the **RELAY_DATABASE_URL** secret. The service uses a private schema named `relay_private`. Leave it outside the Supabase Data API exposed schemas. Use a dedicated test database without other applications or real data.
+3. Check `/ready` on Render's service URL. Expect `{"status":"ready","mode":"guides-only"}`. The basic `/health` route only checks that the process is running.
+4. Copy **RELAY_GUIDE_TOKEN** from the Render service's **Environment** to the sign-in form on the service URL. Keep it private. Anyone with this token can read the same test history. Ask about VPN troubleshooting and check that the conversation survives a service restart.
+
+Render generates the token. Rotate it in the service environment if exposed. Keep the service at one instance. This setup starts a fresh database and does not migrate local SQLite data. The local SQLite setup remains the default without `RELAY_DATABASE_URL` or `APP_ENV=guide-test`.
+
 - **Use an existing service.** Open the HTTPS address your administrator provides and sign in with your own Relay token. Use `/assistant` for private AI chats. There is no client software to install. A localhost URL on your first PC is only available there.
 - **Run a separate local copy.** Follow the next section. A clone contains source code and sample data. It does not contain accounts, chat history, tokens, Jira credentials or downloaded models.
 - **Host the shared service.** Use the production section. A Jira Cloud site, a persistent Docker host and a domain are required for that setup. The Vercel build is the frontend only.

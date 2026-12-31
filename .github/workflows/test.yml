@@ -3,6 +3,27 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable-ci
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.5"
+      - run: uv sync --frozen --python 3.12
+      - run: uv run --no-sync python -m unittest test_review_e2e.ReviewerJourney.test_receive_and_record_decisions test_postgres_guides
+        env:
+          PYTHONPATH: tests
+          RUN_PG_TESTS: "1"
+          RELAY_DATABASE_URL: postgresql://postgres:disposable-ci@127.0.0.1:5432/postgres
   test:
     runs-on: ubuntu-latest
     steps:

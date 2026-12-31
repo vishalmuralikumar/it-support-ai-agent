@@ -4,11 +4,12 @@ import {Layers, Ticket, MessagesSquare, LogOut, Search, RefreshCw, Users, Sparkl
   ArrowLeft, ArrowRight, Send, Plus, UserRound, LockKeyhole, Inbox, SlidersHorizontal} from 'lucide-react'
 import './app.css'
 
+const guideTest = !!document.querySelector('meta[name=guide-test]')
 const key = 'agent-user-token'
 sessionStorage.removeItem('it-support-api-key')
 
 function Brand() {
-  return <strong className="brand"><Layers/>IT Support</strong>
+  return <strong className="brand"><Layers/>IT Support{guideTest && ' (guide test)'}</strong>
 }
 
 function App() {
@@ -45,14 +46,14 @@ function App() {
     }}>
       <Brand/>
       <h1>Sign in to your desk</h1>
-      <p>Access your ticket queue and private support chats.</p>
+      <p>{guideTest ? 'Use fictional questions only. Answers come from built-in guides. Chats are stored in the test database.' : 'Access your ticket queue and private support chats.'}</p>
       <label htmlFor="token">User token</label>
       <input id="token" type="password" placeholder="usr_…" required autoComplete="current-password"/>
       {error && <p role="alert">{error}</p>}
       <button className="primary">Sign in <ArrowRight/></button>
       <small><LockKeyhole/> Your token stays in this tab for the session.</small>
       <details><summary>Where do I find my token?</summary>
-        Use the token printed when your account was created. Ask your administrator for a replacement if you lost it.
+        {guideTest ? 'The service owner can find RELAY_GUIDE_TOKEN in Render under Environment.' : 'Use the token printed when your account was created. Ask your administrator for a replacement if you lost it.'}
       </details>
     </form>
   </div>
@@ -263,7 +264,7 @@ function Thread({item, request, sent, busy, setBusy, draft, edit}) {
       {history && (history==='loading' ? <p>Loading conversation…</p> :
         <p role="alert">{history}<button onClick={()=>setHistory('loading')}>Retry</button></p>)}
       {!history && !messages.length && !busy && <article>
-        <i><Sparkles/></i><div><strong>IT Support</strong>
+        <i><Sparkles/></i><div><strong>IT Support{guideTest && ' (guide test)'}</strong>
         <p>{ticket?'What would you like to know about this ticket?':'How can I help with your IT issue?'}</p>
         {ticket && <div className="prompts">{['Summarize this ticket','Who is handling this?'].map(q=>
           <button key={q} onClick={()=>{edit(q);input.current.focus()}}>{q}</button>)}</div>}</div>
