@@ -1,5 +1,15 @@
 # Relay on a second computer
 
+## Use the hosted Jira workspace
+
+Open [Relay IT Support Desk](https://relay-it-workspace.vercel.app/) on either computer. This is the authenticated Jira workspace for the `IT` service project, separate from the fictional public demo below. No installation is needed on the second computer.
+
+1. On the backend owner's computer, sign in to [Render](https://dashboard.render.com/) and open the `relay-guide-test` service. Under **Environment**, copy the value of `RELAY_LOGIN_OWNER`. This is the personal **Relay user token** for the `owner` account. Do not copy `JIRA_TOKEN_OWNER` or `RELAY_GUIDE_TOKEN` into the browser.
+2. On the second computer, open the workspace link above, paste the Relay user token into **User token**, and select **Sign in**. Keep the token private. The browser keeps it for that tab session; signing out clears it.
+3. Use **Ticket Queue** to open Jira requests, **New Ticket** to submit one, and the conversation composer to send a public reply or an agent-only internal note. **Open in Jira** links to the authoritative request. The free Render service may need time to wake after inactivity; refresh if the first request times out.
+
+The hosted assistant currently uses bundled support guides and Jira lookup. It has no hosted language model, and device or account changes are routed to human support. Before using real customer data or inviting other users, rotate any credential shared outside the server, configure a distinct Jira account and Relay login for each person, and complete tenant-level access and load checks.
+
 ## Public frontend demo
 
 Open [the demo](https://relay-it-support-demo.vercel.app/) in a browser. Use fictional information only. Each browser profile has its own tickets. The demo has no connection to the assistant or Jira.
