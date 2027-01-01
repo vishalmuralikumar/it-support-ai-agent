@@ -2,6 +2,8 @@
 
 **[Set up another computer or deploy the Jira edition](DEPLOYMENT.md)**
 
+**[Project guide (PDF): architecture, frameworks, workflows and release status](docs/Relay_IT_Support_Project_Guide.pdf)**
+
 Relay combines a React support desk with a FastAPI and LangGraph assistant. Docker starts a private local demo by default. The separate Jira Service Management Cloud profile requires a private account mapping and derives permissions on the server. It can be served directly behind Caddy or with the static frontend on Vercel. Test the integration against your own Jira project before going live.
 
 Local Markdown retrieval uses Ollama embeddings cached in SQLite. An upgrade leaves existing Chroma files alone. The new cache is populated on the first semantic search. Docker enables fast exact-guide matching by default. Set `FAST_GUIDES=0` for local semantic retrieval tests.
