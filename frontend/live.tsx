@@ -34,7 +34,7 @@ export async function api<T>(
     body: JSON.stringify(body),
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(90000),
   });
   if (response.status === 401) {
     sessionStorage.removeItem(key);
@@ -147,8 +147,7 @@ export function Gate({ children }: { children: ReactNode }) {
           {loading ? "Connecting…" : "Sign in"}
         </button>
         <small>
-          Use the personal token issued by your service desk. Your Jira
-          credentials stay on the server.
+          Enter your personal Relay token. Keep your Jira API token on the server.
         </small>
       </form>
     </main>

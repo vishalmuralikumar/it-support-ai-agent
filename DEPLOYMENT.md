@@ -18,6 +18,18 @@ Only the generated files in `build/relay-it-support-demo` belong in the demo pro
 
 ## Choose how the second computer will connect
 
+### Hosted Jira desk with individual sign-in
+
+Keep the database URL in Render. Set `FRONTEND_ORIGIN` to the exact HTTPS Vercel workspace origin without a trailing slash. Set `SUPPORT_AGENTS` to the comma-separated staff IDs. New identities default to customer permissions.
+
+Set `RELAY_JIRA_CONFIG` in Render to the contents of a private copy of `deploy/jsm.example.json`. Include the Jira site's `cloud_id`, use the real project, service desk and request type IDs, and remove every account's `token` property. Use a permanent lowercase login ID for each account and never reuse it. Adding this configuration disables the shared guide login, even if the configuration is incomplete. Keep it separate from the public demo.
+
+For an account named `owner`, generate a unique 32-byte random secret in `RELAY_LOGIN_OWNER` for personal sign-in. Store the corresponding [scoped Jira API token](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) in `JIRA_TOKEN_OWNER`. For another account use its own uppercase suffix on both variable names. Never reuse either secret. Replace the login secret to revoke the old login. Revoke Jira credentials separately in Atlassian when removing access.
+
+The Jira scopes for the configured agent are `read:jira-user`, `read:jira-work`, `write:jira-work`, `read:servicedesk-request` and `write:servicedesk-request`. Use the narrowest permissions for each account. Keep portal users separate from staff.
+
+Deploy the backend and check `/ready`. The `jira-guides` response checks PostgreSQL and local configuration. Signing in to the workspace checks the Jira account ID and loads Jira requests. Verify with a fictional ticket, customer reply, staff note and customer visibility check before allowing real tickets. This mode uses local guides and Jira lookup, with simulated device actions disabled. Never run automated traffic tests against a shared live Jira tenant.
+
 ### Single-user guide test on Render and Supabase
 
 Use an isolated test project with fictional messages only. This profile serves the assistant directly from Render. It uses bundled Markdown guides and disables simulated device actions. It has no hosted language model or Jira connection. Keep the public Vercel demo separate.

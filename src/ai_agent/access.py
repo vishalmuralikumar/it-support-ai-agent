@@ -35,9 +35,29 @@ def database():
         yield db
 
 
+def personal_login(token):
+    from ai_agent.jira import hosted_settings
+    try:
+        accounts = hosted_settings()["accounts"]
+    except (ValueError, KeyError):
+        return None
+    if len(token) < 40 or len(token) > 160 or not token.isascii():
+        return None
+    if secrets.compare_digest(token.encode(), os.getenv("RELAY_GUIDE_TOKEN", "").encode()):
+        return None
+    matches = [user for user in accounts if secrets.compare_digest(
+        token.encode(), os.getenv("RELAY_LOGIN_" + user.upper(), "").encode())]
+    return matches[0] if len(matches) == 1 else None
+
+
 def authenticate(token):
     guide = postgres.testing()
-    if guide:
+    personal = None
+    if postgres.hosted_desk():
+        personal = personal_login(token)
+        if not personal:
+            return None, False
+    elif guide:
         expected = os.getenv("RELAY_GUIDE_TOKEN", "")
         if len(expected) < 40 or not secrets.compare_digest(token.encode(), expected.encode()):
             return None, False
@@ -46,7 +66,8 @@ def authenticate(token):
     digest = hashlib.sha256(token.encode()).hexdigest()
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
-        row = ("guide-tester",) if guide else db.execute("SELECT user FROM tokens WHERE digest=?", (digest,)).fetchone()
+        identity = "guide-tester" if guide else personal
+        row = (identity,) if identity else db.execute("SELECT user FROM tokens WHERE digest=?", (digest,)).fetchone()
         if not row:
             return None, False
         user = row[0]

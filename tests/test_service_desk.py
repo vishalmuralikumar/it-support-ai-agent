@@ -48,6 +48,9 @@ class JiraTests(unittest.TestCase):
         def respond(req):
             path = req.url.path
             self.calls.append((account.account_id,req.method,path))
+            if path.endswith("/myself"):
+                return httpx.Response(200, json={"accountId": getattr(self, "jira_identity", account.account_id),
+                                                  "active": True})
             if path.endswith("/search/jql"):
                 return httpx.Response(200,json={"issues":[{"key":"IT-4","fields":{
                     "assignee":{"accountId":"alex"},"priority":{"name":"High"}}}]})
@@ -102,6 +105,31 @@ class JiraTests(unittest.TestCase):
         self.assertNotIn("staff only",self.client.get("/tickets",headers=self.owner).text)
         self.ticket["reporter"]["accountId"]="other"
         self.assertEqual(self.client.get("/tickets/IT-4",headers=self.owner).status_code,404)
+
+    def test_hosted_identity_boundary(self):
+        cfg = json.loads(Path(os.environ["JSM_CONFIG_FILE"]).read_text())
+        cfg["cloud_id"] = "12345678-0000-0000-0000-123456789012"
+        for account in cfg["accounts"].values():
+            del account["token"]
+        private = {"RELAY_JIRA_CONFIG": json.dumps(cfg), "RELAY_GUIDE_TOKEN": "g"*44,
+                   "RELAY_LOGIN_ALEX": "a"*44, "RELAY_LOGIN_SAM": "s"*44,
+                   "JIRA_TOKEN_ALEX": "private-agent-token", "JIRA_TOKEN_SAM": "private-customer-token",
+                   "APP_ENV": "guide-test"}
+        def fetch(token):
+            return self.client.get("/desk", headers={"Authorization": "Bearer " + token})
+        with patch.dict(os.environ, private), patch("ai_agent.postgres.enabled", return_value=False):
+            self.assertEqual(fetch("g"*44).status_code, 401)
+            self.assertEqual(self.client.get("/desk",headers=self.owner).status_code,401)
+            self.assertTrue(fetch("a"*44).json()["staff"])
+            result = fetch("s"*44)
+            self.assertFalse(result.json()["staff"])
+            self.assertNotIn("private-customer-token", result.text)
+            self.jira_identity = "alex"
+            self.assertEqual(fetch("s"*44).status_code, 403)
+            os.environ["RELAY_LOGIN_SAM"] = "a"*44
+            self.assertEqual(fetch("a"*44).status_code,401)
+            os.environ["RELAY_JIRA_CONFIG"] = "bad"
+            self.assertEqual(fetch("g"*44).status_code,401)
 
     def test_changes(self):
         new={"type":"Incident","category":"VPN & Network","subcategory":"VPN","subject":"VPN disconnected",

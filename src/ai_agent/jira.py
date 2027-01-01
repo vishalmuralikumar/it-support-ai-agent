@@ -1,6 +1,7 @@
 ﻿"""Jira Service Management Cloud. Every call uses the signed-in user's Jira identity."""
 import base64
 import binascii
+import json
 import os
 import re
 from contextlib import contextmanager
@@ -9,9 +10,10 @@ from typing import Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 from ai_agent.security import role_for
+from ai_agent import postgres
 
 router = APIRouter(prefix="/desk")
 ROOT = "/rest/servicedeskapi"
@@ -35,6 +37,7 @@ class Account(Strict):
 
 
 class Config(Strict):
+    cloud_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$")
     site: str = Field(pattern=r"^https://[a-z0-9][a-z0-9-]*\.atlassian\.net$")
     project: str = Field(pattern=r"^[A-Z][A-Z0-9]{1,14}$")
     desk: str = Field(pattern=r"^\d+$")
@@ -60,18 +63,38 @@ class Config(Strict):
 
 
 def enabled() -> bool:
-    return os.getenv("APP_ENV") == "production" or bool(os.getenv("JSM_CONFIG_FILE"))
+    return postgres.hosted_desk() or os.getenv("APP_ENV") == "production" or bool(os.getenv("JSM_CONFIG_FILE"))
+
+
+def hosted_settings():
+    data = json.loads(os.environ["RELAY_JIRA_CONFIG"])
+    if not isinstance(data, dict) or not isinstance(data.get("accounts"), dict) or not data["accounts"]:
+        raise ValueError("Invalid Jira settings")
+    for user, account in data["accounts"].items():
+        if (not re.fullmatch("[a-z][a-z0-9_]{0,47}", user)
+                or not isinstance(account, dict) or "token" in account):
+            raise ValueError("Invalid Jira identity")
+    return data
 
 
 def config() -> Config:
     try:
+        if postgres.hosted_desk():
+            data = hosted_settings()
+            for user, account in data["accounts"].items():
+                account["token"] = os.environ["JIRA_TOKEN_" + user.upper()].strip()
+            cfg = Config.model_validate(data)
+            if not cfg.cloud_id:
+                raise ValueError("A cloud ID is required for scoped Jira tokens")
+            return cfg
         return Config.model_validate_json(Path(os.environ["JSM_CONFIG_FILE"]).read_text(encoding="utf-8-sig"))
-    except (OSError, KeyError, ValidationError, UnicodeError):
+    except (OSError, KeyError, ValueError):
         raise HTTPException(503, "Jira is not configured. Contact the service administrator.") from None
 
 
 def transport(cfg: Config, account: Account) -> httpx.Client:
-    return httpx.Client(base_url=cfg.site, auth=(account.email, account.token.get_secret_value()),
+    base = f"https://api.atlassian.com/ex/jira/{cfg.cloud_id}" if cfg.cloud_id else cfg.site
+    return httpx.Client(base_url=base, auth=(account.email, account.token.get_secret_value()),
                         timeout=10, trust_env=False, follow_redirects=False, headers={"Accept": "application/json"})
 
 
@@ -152,6 +175,8 @@ class Desk:
     def call(self, method: str, path: str, **kwargs):
         try:
             response = self.client.request(method, path, **kwargs)
+            if response.status_code == 401:
+                raise HTTPException(502, "Jira authentication failed. Check the server-side account and token.")
             if response.status_code in (403, 404):
                 raise HTTPException(404, "Request unavailable or access denied")
             if response.status_code == 429:
@@ -300,11 +325,18 @@ class Desk:
 
 @contextmanager
 def connect(user: str):
+    if postgres.testing():
+        raise HTTPException(403, "The guide demo cannot access Jira.")
     cfg = config()
     if user not in cfg.accounts:
         raise HTTPException(403, "No Jira account mapped to this user")
     with transport(cfg, cfg.accounts[user]) as client:
-        yield Desk(cfg, client, user)
+        desk = Desk(cfg, client, user)
+        if postgres.hosted_desk():
+            identity = desk.call("GET", "/rest/api/3/myself")
+            if identity.get("accountId") != desk.me.account_id or not identity.get("active"):
+                raise HTTPException(403, "The Jira account does not match your Relay login.")
+        yield desk
 
 
 @router.get("")

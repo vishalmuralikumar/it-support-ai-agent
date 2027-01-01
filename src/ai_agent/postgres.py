@@ -10,12 +10,17 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 
+def hosted_desk():
+    # Even a malformed config must disable the shared test identity.
+    return "RELAY_JIRA_CONFIG" in os.environ
+
+
 def testing():
-    return os.getenv("APP_ENV") == "guide-test"
+    return os.getenv("APP_ENV") == "guide-test" and not hosted_desk()
 
 
 def enabled():
-    return testing() or bool(os.getenv("RELAY_DATABASE_URL"))
+    return hosted_desk() or testing() or bool(os.getenv("RELAY_DATABASE_URL"))
 
 
 def options():
@@ -23,7 +28,7 @@ def options():
     if not url:
         raise RuntimeError("Missing RELAY_DATABASE_URL")
     args = dict(conninfo=url, connect_timeout=8, prepare_threshold=None)
-    if testing() or os.getenv("APP_ENV") == "production":
+    if hosted_desk() or testing() or os.getenv("APP_ENV") == "production":
         args["sslmode"] = "require"
     return args
 

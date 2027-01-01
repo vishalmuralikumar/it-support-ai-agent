@@ -32,7 +32,7 @@ from ai_agent.agent import conversation_messages, list_conversations, run_agent
 from ai_agent.tickets import get_ticket, list_tickets
 from ai_agent import jira
 
-PRODUCTION = os.getenv("APP_ENV") == "production"
+PRODUCTION = postgres.hosted_desk() or os.getenv("APP_ENV") == "production"
 app = FastAPI(title="IT Support Agent", openapi_url=None if PRODUCTION or postgres.testing() else "/openapi.json")
 app.include_router(jira.router)
 STATIC_DIR = Path(__file__).parent / "static"
@@ -65,7 +65,7 @@ class ApiBoundary:
         if not PRODUCTION and not postgres.testing():
             public.update({"/docs", "/openapi.json", "/redoc", "/docs/oauth2-redirect"})
         if scope["path"] not in public | {"/app.js", "/app.css", "/assistant", "/assistant.js", "/assistant.css"}:
-            ip = headers.get("x-relay-client") if PRODUCTION else None
+            ip = headers.get("x-relay-client") if PRODUCTION and not postgres.hosted_desk() else None
             ip = ip or (scope.get("client") or ("local",))[0]
             start, failures = self.failures.get(ip, (time.monotonic(), 0))
             if time.monotonic() - start >= 60:
@@ -215,11 +215,21 @@ def health():
 @app.get("/ready")
 def readiness():
     try:
-        if jira.enabled():
+        if jira.enabled() and not postgres.hosted_desk():
             jira.config()
         if postgres.enabled():
             with database() as db:
                 db.execute('SELECT 1 FROM tokens LIMIT 1')
+            if postgres.hosted_desk():
+                from ai_agent.access import personal_login
+                try:
+                    cfg = jira.config()
+                except HTTPException:
+                    return JSONResponse({"status": "pending", "mode": "jira-configuration"}, 503)
+                if any(personal_login(os.getenv("RELAY_LOGIN_" + user.upper(), "")) != user
+                       for user in cfg.accounts):
+                    return JSONResponse({"status": "pending", "mode": "login-configuration"}, 503)
+                return {"status": "ready", "mode": "jira-guides", "jira": "checked at sign-in"}
             if postgres.testing():
                 if len(os.getenv("RELAY_GUIDE_TOKEN", "")) < 40:
                     raise ValueError("Missing test token")

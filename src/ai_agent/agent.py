@@ -59,7 +59,7 @@ def run_agent(question: str, conversation_id: str, user: str, selected_ticket: s
               approval: tuple[str, bool] | None = None, reviewer: str | None = None) -> dict:
     from ai_agent.graph import run
     return asyncio.run(run(question, conversation_id, user, selected_ticket, approval=approval, reviewer=reviewer,
-                           offline=postgres.testing()))
+                           offline=postgres.testing() or postgres.hosted_desk()))
 
 
 def snapshot_for(thread: str):
